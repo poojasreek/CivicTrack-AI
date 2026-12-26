@@ -1,0 +1,27 @@
+<section class="page-heading">
+  <div><span class="eyebrow">CITIZEN PORTAL</span><h1>Good morning, Anita</h1><p>Here is what is happening across your community.</p></div>
+  <a class="primary-button" routerLink="/submit-complaint">＋ Submit Complaint</a>
+</section>
+
+<section class="stats-grid" aria-label="Complaint statistics">
+  <article class="stat-card"><span class="stat-icon blue">▣</span><div><small>Total Complaints</small><strong>{{ complaints().length }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">◷</span><div><small>Active</small><strong>{{ activeCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon green">✓</span><div><small>Resolved</small><strong>{{ resolvedCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon red">!</span><div><small>Critical</small><strong>{{ criticalCount() }}</strong></div></article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><div><h2>Recent complaints</h2><p>Latest civic issues reported by citizens</p></div><a routerLink="/complaints">View all →</a></div>
+  <div class="complaint-table">
+    <div class="table-row table-head"><span>ID</span><span>Complaint</span><span>Category</span><span>Severity</span><span>Status</span></div>
+    @for (complaint of recent(); track complaint.id) {
+      <div class="table-row">
+        <span class="complaint-id">{{ complaint.id }}</span>
+        <span><strong>{{ complaint.title }}</strong><small>{{ complaint.location }}</small></span>
+        <span>{{ complaint.category }}</span>
+        <span><b class="badge severity-{{ complaint.severity.toLowerCase() }}">{{ complaint.severity }}</b></span>
+        <span><b class="badge status-{{ complaint.status.toLowerCase().replace(' ', '-') }}">{{ complaint.status }}</b></span>
+      </div>
+    }
+  </div>
+</section>

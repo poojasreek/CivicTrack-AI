@@ -1,0 +1,48 @@
+<div class="login-page">
+  <section class="login-brand" aria-label="CivicTrack AI introduction">
+    <div class="login-brand-inner">
+      <div class="brand-lockup"><span class="brand-mark">CT</span><strong>CivicTrack <em>AI</em></strong></div>
+      <div class="hero-copy">
+        <span class="eyebrow">SMARTER CITIES START HERE</span>
+        <h1>Report issues.<br />Improve your city.</h1>
+        <p>Connect citizens and civic teams through fast, transparent complaint management.</p>
+      </div>
+      <div class="trust-row"><span>24/7 Support</span><span>Real-time tracking</span><span>AI powered</span></div>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <form class="login-card" [formGroup]="loginForm" (ngSubmit)="submit()">
+      <span class="eyebrow">WELCOME BACK</span>
+      <h2>Sign in to CivicTrack</h2>
+      <p>Demo Admin: admin@test.com / Admin@123<br />Demo Citizen: citizen@test.com / Citizen@123</p>
+
+      <label>Email address
+        <input type="email" formControlName="email" placeholder="name@example.com" autocomplete="email" />
+      </label>
+      @if (submitted && loginForm.controls.email.invalid) {
+        <small class="field-error">Enter a valid email address.</small>
+      }
+
+      <label>Password
+        <input type="password" formControlName="password" placeholder="Enter your password" autocomplete="current-password" />
+      </label>
+      @if (submitted && loginForm.controls.password.invalid) {
+        <small class="field-error">Password must be at least 6 characters.</small>
+      }
+
+      <label>Sign in as
+        <select formControlName="role">
+          <option>Citizen</option>
+          <option>Admin</option>
+        </select>
+      </label>
+
+      @if (loginError) {
+        <small class="field-error login-error" role="alert">{{ loginError }}</small>
+      }
+
+      <button class="primary-button" type="submit">Sign in</button>
+    </form>
+  </section>
+</div>

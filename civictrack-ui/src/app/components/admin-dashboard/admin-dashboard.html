@@ -1,0 +1,116 @@
+<section class="page-heading">
+  <div><span class="eyebrow">ADMINISTRATION</span><h1>Complaint operations</h1><p>Review reports and manage civic response status.</p></div>
+</section>
+
+<section class="stats-grid" aria-label="Admin statistics">
+  <article class="stat-card"><span class="stat-icon blue">▣</span><div><small>Total reports</small><strong>{{ complaints().length }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon blue">◆</span><div><small>Submitted</small><strong>{{ submittedCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">◷</span><div><small>Active cases</small><strong>{{ activeCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">◆</span><div><small>Pending complaints</small><strong>{{ pendingCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">↻</span><div><small>In Progress</small><strong>{{ inProgressCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon green">✓</span><div><small>Resolved</small><strong>{{ resolvedCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon red">×</span><div><small>Rejected</small><strong>{{ rejectedCount() }}</strong></div></article>
+</section>
+
+<section class="panel" id="manage-status">
+  <div class="panel-heading"><div><h2>All complaints</h2><p>Update status as work progresses</p></div></div>
+  <div class="admin-filter-bar">
+    <label class="search-box">⌕
+      <input [value]="complaintSearch()" (input)="complaintSearch.set($any($event.target).value)" placeholder="Search ID, citizen, title or location" />
+    </label>
+    <select [value]="complaintStatusFilter()" (change)="complaintStatusFilter.set($any($event.target).value)">
+      @for (status of complaintStatuses; track status) { <option [value]="status">{{ status }}</option> }
+    </select>
+  </div>
+  <div class="admin-table">
+    <div class="table-row table-head"><span>ID</span><span>Citizen / Complaint</span><span>Category / Location</span><span>Severity</span><span>Status / Action</span><span>Department / Action</span></div>
+    @for (complaint of filteredComplaints(); track complaint.id) {
+      <div class="table-row">
+        <span class="complaint-id">{{ complaint.id }}</span>
+        <span><strong>{{ complaint.citizenName }}</strong><small>{{ complaint.title }}</small></span>
+        <span><strong>{{ complaint.category }}</strong><small>{{ complaint.location }}</small></span>
+        <span><b class="badge severity-{{ complaint.severity.toLowerCase() }}">{{ complaint.severity }}</b></span>
+        <span class="table-action-stack">
+          <select class="status-select" [value]="selectedStatuses[complaint.id] || complaint.status" (change)="selectStatus(complaint.id, $event)" aria-label="Select status for {{ complaint.id }}">
+            @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+          </select>
+          <button class="table-update-button" type="button" (click)="updateStatus(complaint.id)">Update</button>
+        </span>
+        <span class="table-action-stack">
+          <select class="status-select" [value]="selectedDepartments[complaint.id] || getDepartmentSelection(complaint.departmentId)" (change)="selectDepartment(complaint.id, $event)" aria-label="Assign department for {{ complaint.id }}">
+            <option value="">Unassigned</option>
+            @for (department of departments(); track department.id) { <option [value]="department.id">{{ department.name }}</option> }
+          </select>
+          <button class="table-update-button" type="button" (click)="assignDepartment(complaint.id)">Assign</button>
+        </span>
+      </div>
+    } @empty {
+      <div class="empty-state"><strong>No complaints found</strong><p>Try changing the search or status filter.</p></div>
+    }
+  </div>
+  @if (statusMessage) {
+    <div class="admin-message success-message" role="status">{{ statusMessage }}</div>
+  }
+</section>
+
+<section class="panel department-panel" id="manage-departments">
+  <div class="panel-heading"><div><h2>Manage departments</h2><p>Sample department responsibility groups</p></div></div>
+  @if (departmentMessage) {
+    <div
+      class="admin-message"
+      [class.success-message]="departmentMessageType === 'success'"
+      [class.error-message]="departmentMessageType === 'error'"
+      role="status"
+    >{{ departmentMessage }}</div>
+  }
+
+  <div class="admin-filter-bar department-search">
+    <label class="search-box">⌕
+      <input [value]="departmentSearch()" (input)="departmentSearch.set($any($event.target).value)" placeholder="Search department name, email or description" />
+    </label>
+  </div>
+
+  <form class="department-form" [formGroup]="departmentForm" (ngSubmit)="saveDepartment()">
+    <label>Department name
+      <input formControlName="name" placeholder="e.g. Traffic Management" />
+      @if (departmentSubmitted && departmentForm.controls.name.invalid) {
+        <small class="field-error">Department name is required.</small>
+      }
+    </label>
+    <label>Department description
+      <input formControlName="description" placeholder="Describe the department's responsibility" />
+      @if (departmentSubmitted && departmentForm.controls.description.invalid) {
+        <small class="field-error">Description must be at least 5 characters.</small>
+      }
+    </label>
+    <label>Contact email
+      <input type="email" formControlName="contactEmail" placeholder="department@civictrack.ai" />
+      @if (departmentSubmitted && departmentForm.controls.contactEmail.invalid) {
+        <small class="field-error">Enter a valid contact email.</small>
+      }
+    </label>
+    <div class="department-form-actions">
+      <button class="primary-button" type="submit">{{ editingDepartmentId === null ? 'Add Department' : 'Save Changes' }}</button>
+      @if (editingDepartmentId !== null) {
+        <button class="secondary-button" type="button" (click)="cancelDepartmentEdit()">Cancel</button>
+      }
+    </div>
+  </form>
+
+  <div class="department-grid">
+    @for (department of filteredDepartments(); track department.id) {
+      <article>
+        <small>Department ID: {{ department.id }}</small>
+        <strong>{{ department.name }}</strong>
+        <span>{{ department.description }}</span>
+        <a [href]="'mailto:' + department.contactEmail">{{ department.contactEmail }}</a>
+        <div class="department-actions">
+          <button type="button" (click)="editDepartment(department)">Edit</button>
+          <button class="delete-button" type="button" (click)="deleteDepartment(department)">Delete</button>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-state"><strong>No departments</strong><p>Add a department to get started.</p></div>
+    }
+  </div>
+</section>

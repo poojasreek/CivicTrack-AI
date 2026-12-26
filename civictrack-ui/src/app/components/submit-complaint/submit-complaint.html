@@ -1,0 +1,42 @@
+<section class="page-heading">
+  <div><span class="eyebrow">REPORT AN ISSUE</span><h1>Submit a complaint</h1><p>Share clear details to help the civic team respond quickly.</p></div>
+</section>
+
+@if (success) {
+  <div class="success-banner" role="status">✓ Complaint submitted successfully. Redirecting to your complaints...</div>
+}
+
+<form class="form-panel" [formGroup]="complaintForm" (ngSubmit)="submit()">
+  <div class="form-grid">
+    <label class="wide">Complaint title
+      <input formControlName="title" placeholder="Briefly describe the issue" />
+      @if (submitted && complaintForm.controls.title.invalid) { <small class="field-error">Use at least 5 characters.</small> }
+    </label>
+
+    <label>Category
+      <select formControlName="category">
+        @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+      </select>
+    </label>
+
+    <label>Severity
+      <select formControlName="severity">
+        @for (severity of severities; track severity) { <option [value]="severity">{{ severity }}</option> }
+      </select>
+    </label>
+
+    <label class="wide">Location
+      <input formControlName="location" placeholder="Ward, street or landmark" />
+      @if (submitted && complaintForm.controls.location.invalid) { <small class="field-error">Location is required.</small> }
+    </label>
+
+    <label class="wide">Description
+      <textarea formControlName="description" rows="6" placeholder="Describe what happened, how long it has been occurring, and any risks involved"></textarea>
+      @if (submitted && complaintForm.controls.description.invalid) { <small class="field-error">Use at least 20 characters.</small> }
+    </label>
+  </div>
+  <div class="form-actions">
+    <button class="secondary-button" type="button" onclick="history.back()">Cancel</button>
+    <button class="primary-button" type="submit">Submit Complaint</button>
+  </div>
+</form>

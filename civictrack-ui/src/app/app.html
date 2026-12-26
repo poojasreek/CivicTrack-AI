@@ -1,0 +1,49 @@
+@if (isLoginPage()) {
+  <router-outlet />
+} @else {
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" [routerLink]="authService.isAdmin() ? '/admin-dashboard' : '/citizen-dashboard'" aria-label="CivicTrack AI dashboard">
+        <span class="brand-mark" aria-hidden="true">CT</span>
+        <span>
+          <strong>CivicTrack</strong>
+          <small>AI</small>
+        </span>
+      </a>
+
+      <nav class="side-nav" aria-label="Primary navigation">
+        @if (authService.isCitizen()) {
+          <a routerLink="/citizen-dashboard" routerLinkActive="active"><span aria-hidden="true">⌂</span> Dashboard</a>
+          <a routerLink="/submit-complaint" routerLinkActive="active"><span aria-hidden="true">＋</span> Submit Complaint</a>
+          <a routerLink="/complaints" routerLinkActive="active"><span aria-hidden="true">▣</span> My Complaints</a>
+          <a routerLink="/complaints" routerLinkActive="active"><span aria-hidden="true">◎</span> Track Status</a>
+        } @else {
+          <a routerLink="/admin-dashboard" routerLinkActive="active"><span aria-hidden="true">⌂</span> Dashboard</a>
+          <a routerLink="/admin-dashboard" routerLinkActive="active"><span aria-hidden="true">▣</span> All Complaints</a>
+          <button type="button" class="side-nav-button" (click)="scrollToAdminSection('manage-status')"><span aria-hidden="true">↻</span> Manage Status</button>
+          <button type="button" class="side-nav-button" (click)="scrollToAdminSection('manage-departments')"><span aria-hidden="true">⚙</span> Manage Departments</button>
+        }
+      </nav>
+
+      <button class="profile-card logout-profile" type="button" (click)="logout()">
+        <span class="avatar">{{ authService.isAdmin() ? 'RK' : 'AS' }}</span>
+        <span><strong>{{ authService.currentUser()?.name }}</strong><small>{{ authService.currentUser()?.role }} · Logout</small></span>
+      </button>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" type="button" aria-label="Navigation">☰</button>
+        <div class="topbar-actions">
+          <button class="icon-button" type="button" aria-label="Notifications">♢</button>
+          @if (authService.isCitizen()) {
+            <a class="text-button" routerLink="/submit-complaint">New Complaint</a>
+          }
+        </div>
+      </header>
+      <div class="page-container">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+}

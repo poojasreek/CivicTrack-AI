@@ -1,0 +1,33 @@
+<section class="page-heading">
+  <div><span class="eyebrow">YOUR REPORTS</span><h1>My complaints</h1><p>Track progress and updates for every issue you report.</p></div>
+</section>
+
+<section class="filter-bar" aria-label="Complaint filters">
+  <label class="search-box">⌕
+    <input [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Search complaint or location" />
+  </label>
+  <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+    @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+  </select>
+</section>
+
+<section class="complaint-grid">
+  @for (complaint of filteredComplaints(); track complaint.id) {
+    <article class="complaint-card">
+      <div class="card-top">
+        <span class="complaint-id">{{ complaint.id }}</span>
+        <b class="badge status-{{ complaint.status.toLowerCase().replace(' ', '-') }}">{{ complaint.status }}</b>
+      </div>
+      <h2>{{ complaint.title }}</h2>
+      <p>{{ complaint.description }}</p>
+      <div class="card-meta">
+        <span><small>Category</small><strong>{{ complaint.category }}</strong></span>
+        <span><small>Severity</small><b class="badge severity-{{ complaint.severity.toLowerCase() }}">{{ complaint.severity }}</b></span>
+      </div>
+      <div class="card-location">⌖ {{ complaint.location }}</div>
+      <div class="card-location">Department: {{ getDepartmentName(complaint.departmentId) }}</div>
+    </article>
+  } @empty {
+    <div class="empty-state"><strong>No complaints found</strong><p>Try changing your search or status filter.</p></div>
+  }
+</section>
