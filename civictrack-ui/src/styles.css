@@ -83,7 +83,24 @@ a { color: inherit; text-decoration: none; }
 .table-row > span:nth-child(2) { display: flex; flex-direction: column; }
 .table-row strong { color: var(--navy); line-height: 1.4; }
 .table-row small { color: var(--muted); margin-top: 3px; }
-.complaint-id { color: var(--blue); font-size: 11px; font-weight: 800; }
+.complaint-id {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid #d7e6f3;
+  border-radius: 6px;
+  background: #edf5fb;
+  color: var(--blue-dark);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .2px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 .badge { width: fit-content; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 99px; padding: 0 9px; font-size: 9px; font-weight: 800; white-space: nowrap; }
 .severity-low, .severity-medium { background: #edf5fb; color: #3e7198; }
 .severity-high { background: #fff3df; color: #a66a12; }
@@ -101,7 +118,7 @@ a { color: inherit; text-decoration: none; }
 .filter-bar select, .status-select { height: 44px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); outline: none; }
 .complaint-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .complaint-card { min-height: 230px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
-.card-top { display: flex; justify-content: space-between; }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .complaint-card h2 { margin: 16px 0 8px; color: var(--navy); font-size: 16px; }
 .complaint-card > p { min-height: 42px; margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid #edf1f4; border-bottom: 1px solid #edf1f4; }
