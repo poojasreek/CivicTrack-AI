@@ -6,6 +6,7 @@ import {
   ComplaintSeverity,
   ComplaintService,
 } from '../../services/complaint.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -20,6 +21,8 @@ export class SubmitComplaint {
 
   submitted = false;
   success = false;
+  errorMessage = '';
+  isSubmitting = false;
 
   readonly categories: ComplaintCategory[] = [
     'Roads & Infrastructure',
@@ -45,15 +48,27 @@ export class SubmitComplaint {
       return;
     }
     const value = this.complaintForm.getRawValue();
+    this.isSubmitting = true;
+    this.errorMessage = '';
     this.complaintService.addComplaint({
       title: value.title,
       category: value.category as ComplaintCategory,
       severity: value.severity as ComplaintSeverity,
       location: value.location,
       description: value.description,
-      citizenName: 'Anita Sharma',
+    }).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.success = true;
+        window.setTimeout(() => void this.router.navigateByUrl('/complaints'), 700);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isSubmitting = false;
+        this.errorMessage =
+          error.status === 0
+            ? 'Unable to connect to the server.'
+            : error.error?.message || 'Unable to submit the complaint.';
+      },
     });
-    this.success = true;
-    window.setTimeout(() => void this.router.navigateByUrl('/complaints'), 700);
   }
 }

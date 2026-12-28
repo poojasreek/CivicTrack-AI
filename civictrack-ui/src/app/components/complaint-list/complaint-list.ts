@@ -24,6 +24,10 @@ export class ComplaintList {
     'Rejected',
   ];
 
+  constructor() {
+    this.complaintService.loadComplaints().subscribe();
+  }
+
   getDepartmentName(departmentId?: number): string {
     return this.departmentService.departments().find((department) => department.id === departmentId)?.name ?? 'Unassigned';
   }

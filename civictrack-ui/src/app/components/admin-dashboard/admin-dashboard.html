@@ -3,14 +3,33 @@
 </section>
 
 <section class="stats-grid" aria-label="Admin statistics">
-  <article class="stat-card"><span class="stat-icon blue">▣</span><div><small>Total reports</small><strong>{{ complaints().length }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon blue">◆</span><div><small>Submitted</small><strong>{{ submittedCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon amber">◷</span><div><small>Active cases</small><strong>{{ activeCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon amber">◆</span><div><small>Pending complaints</small><strong>{{ pendingCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon amber">↻</span><div><small>In Progress</small><strong>{{ inProgressCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon green">✓</span><div><small>Resolved</small><strong>{{ resolvedCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon red">×</span><div><small>Rejected</small><strong>{{ rejectedCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon blue">▣</span><div><small>Total reports</small><strong>{{ dashboardSummary()?.totalComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon blue">◆</span><div><small>Submitted</small><strong>{{ dashboardSummary()?.submittedComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">◷</span><div><small>Active cases</small><strong>{{ dashboardSummary()?.activeComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">◆</span><div><small>Pending complaints</small><strong>{{ dashboardSummary()?.pendingComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">↻</span><div><small>In Progress</small><strong>{{ dashboardSummary()?.inProgressComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon green">✓</span><div><small>Resolved</small><strong>{{ dashboardSummary()?.resolvedComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon red">×</span><div><small>Rejected</small><strong>{{ dashboardSummary()?.rejectedComplaints ?? 0 }}</strong></div></article>
 </section>
+
+@if (dashboardService.isLoading()) {
+  <div class="admin-message">Loading dashboard statistics...</div>
+}
+@if (dashboardService.error()) {
+  <div class="admin-message error-message" role="alert">{{ dashboardService.error() }}</div>
+}
+@if (complaintService.isLoading()) {
+  <div class="admin-message">Loading complaints...</div>
+}
+@if (complaintService.error()) {
+  <div class="admin-message error-message" role="alert">{{ complaintService.error() }}</div>
+}
+@if (departmentService.isLoading()) {
+  <div class="admin-message">Loading departments...</div>
+}
+@if (departmentService.error()) {
+  <div class="admin-message error-message" role="alert">{{ departmentService.error() }}</div>
+}
 
 <section class="panel" id="manage-status">
   <div class="panel-heading"><div><h2>All complaints</h2><p>Update status as work progresses</p></div></div>

@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, UserRole } from '../../services/auth.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -22,6 +23,7 @@ export class Login {
 
   submitted = false;
   loginError = '';
+  isSubmitting = false;
 
   submit(): void {
     this.submitted = true;
@@ -30,15 +32,23 @@ export class Login {
     }
     const role = this.loginForm.controls.role.value as UserRole;
     const { email, password } = this.loginForm.getRawValue();
-    if (!this.authService.login(email, password, role)) {
-      this.loginError =
-        role === 'Citizen'
-          ? 'Invalid Citizen credentials. Use citizen@test.com / Citizen@123.'
-          : 'Invalid Admin credentials. Use admin@test.com / Admin@123.';
-      return;
-    }
-
+    this.isSubmitting = true;
     this.loginError = '';
-    void this.router.navigateByUrl(role === 'Admin' ? '/admin-dashboard' : '/citizen-dashboard');
+    this.authService.login(email, password, role).subscribe({
+      next: (user) => {
+        this.isSubmitting = false;
+        const actualRole = user.role;
+        void this.router.navigateByUrl(actualRole === 'Admin' ? '/admin-dashboard' : '/citizen-dashboard');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isSubmitting = false;
+        this.loginError =
+          error.status === 0
+            ? 'Unable to connect to the server. Check that the API is running.'
+            : error.status === 401
+              ? 'Invalid email, password, or role.'
+              : error.error?.message || 'Login failed. Please try again.';
+      },
+    });
   }
 }

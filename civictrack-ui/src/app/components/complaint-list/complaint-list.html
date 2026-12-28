@@ -2,6 +2,13 @@
   <div><span class="eyebrow">YOUR REPORTS</span><h1>My complaints</h1><p>Track progress and updates for every issue you report.</p></div>
 </section>
 
+@if (complaintService.isLoading()) {
+  <div class="admin-message">Loading complaints...</div>
+}
+@if (complaintService.error()) {
+  <div class="admin-message error-message" role="alert">{{ complaintService.error() }}</div>
+}
+
 <section class="filter-bar" aria-label="Complaint filters">
   <label class="search-box">⌕
     <input [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Search complaint or location" />

@@ -3,6 +3,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { ComplaintService, ComplaintStatus } from '../../services/complaint.service';
 import { Department, DepartmentService } from '../../services/department.service';
+import { DashboardService } from '../../services/dashboard.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   imports: [ReactiveFormsModule, FormsModule],
@@ -14,6 +16,8 @@ export class AdminDashboard {
   private readonly formBuilder = inject(FormBuilder);
   readonly complaintService = inject(ComplaintService);
   readonly departmentService = inject(DepartmentService);
+  readonly dashboardService = inject(DashboardService);
+  readonly dashboardSummary = this.dashboardService.summary;
   readonly complaints = this.complaintService.complaints;
   readonly departments = this.departmentService.departments;
   readonly activeCount = computed(() => this.complaints().filter((item) => item.status !== 'Resolved' && item.status !== 'Rejected').length);
@@ -63,7 +67,7 @@ export class AdminDashboard {
         !query ||
         complaint.id.toLowerCase().includes(query) ||
         complaint.title.toLowerCase().includes(query) ||
-        complaint.citizenName.toLowerCase().includes(query) ||
+        (complaint.citizenName?.toLowerCase().includes(query) ?? false) ||
         complaint.category.toLowerCase().includes(query) ||
         complaint.location.toLowerCase().includes(query) ||
         departmentName.includes(query);
@@ -86,6 +90,14 @@ export class AdminDashboard {
   departmentMessageType: 'success' | 'error' = 'success';
   statusMessage = '';
 
+  constructor() {
+    this.complaintService.loadComplaints().subscribe();
+    this.departmentService.loadDepartments().subscribe();
+    this.dashboardService.loadSummary().subscribe({
+      next: (summary) => this.dashboardService.summary.set(summary),
+    });
+  }
+
   selectStatus(id: string, event: Event): void {
     this.selectedStatuses[id] = (event.target as HTMLSelectElement).value as ComplaintStatus;
   }
@@ -96,8 +108,20 @@ export class AdminDashboard {
       this.statusMessage = `Complaint ${id} could not be updated.`;
       return;
     }
-    this.complaintService.updateStatus(id, status);
-    this.statusMessage = `Complaint ${id} updated to ${status}.`;
+    this.complaintService.updateStatus(id, status).subscribe({
+      next: () => {
+        this.statusMessage = `Complaint ${id} updated to ${status}.`;
+        this.dashboardService.loadSummary().subscribe({
+          next: (summary) => this.dashboardService.summary.set(summary),
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.statusMessage =
+          error.status === 0
+            ? 'Unable to connect to the server.'
+            : error.error?.message || `Complaint ${id} could not be updated.`;
+      },
+    });
   }
 
   selectDepartment(id: string, event: Event): void {
@@ -107,10 +131,19 @@ export class AdminDashboard {
   assignDepartment(id: string): void {
     const selected = this.selectedDepartments[id];
     const departmentId = selected ? Number(selected) : undefined;
-    this.complaintService.assignDepartment(id, departmentId);
-    this.statusMessage = departmentId
-      ? `Complaint ${id} assigned to ${this.getDepartmentName(departmentId)}.`
-      : `Complaint ${id} is now unassigned.`;
+    this.complaintService.assignDepartment(id, departmentId).subscribe({
+      next: () => {
+        this.statusMessage = departmentId
+          ? `Complaint ${id} assigned to ${this.getDepartmentName(departmentId)}.`
+          : `Complaint ${id} is now unassigned.`;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.statusMessage =
+          error.status === 0
+            ? 'Unable to connect to the server.'
+            : error.error?.message || `Complaint ${id} could not be assigned.`;
+      },
+    });
   }
 
   getDepartmentName(departmentId?: number): string {
@@ -133,31 +166,46 @@ export class AdminDashboard {
 
     const value = this.departmentForm.getRawValue();
     if (this.editingDepartmentId !== null) {
-      const updated = this.departmentService.updateDepartment(
+      this.departmentService.updateDepartment(
         this.editingDepartmentId,
         value.name,
         value.description,
         value.contactEmail,
-      );
-      if (!updated) {
-        this.showDepartmentMessage('Department could not be updated.', 'error');
-        return;
-      }
-      this.showDepartmentMessage(`${updated.name} was updated successfully.`, 'success');
+      ).subscribe({
+        next: (updated) => {
+          this.showDepartmentMessage(`${updated.name} was updated successfully.`, 'success');
+          this.cancelDepartmentEdit();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.showDepartmentMessage(
+            error.status === 0
+              ? 'Unable to connect to the server.'
+              : error.error?.message || 'Department could not be updated.',
+            'error',
+          );
+        },
+      });
+      return;
     } else {
-      const created = this.departmentService.addDepartment(
+      this.departmentService.addDepartment(
         value.name,
         value.description,
         value.contactEmail,
-      );
-      if (!created) {
-        this.showDepartmentMessage('Department could not be added.', 'error');
-        return;
-      }
-      this.showDepartmentMessage(`${created.name} was added successfully.`, 'success');
+      ).subscribe({
+        next: (created) => {
+          this.showDepartmentMessage(`${created.name} was added successfully.`, 'success');
+          this.cancelDepartmentEdit();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.showDepartmentMessage(
+            error.status === 0
+              ? 'Unable to connect to the server.'
+              : error.error?.message || 'Department could not be added.',
+            'error',
+          );
+        },
+      });
     }
-
-    this.cancelDepartmentEdit();
   }
 
   editDepartment(department: Department): void {
@@ -182,15 +230,23 @@ export class AdminDashboard {
       return;
     }
 
-    if (this.departmentService.deleteDepartment(department.id)) {
-      this.complaintService.unassignDepartment(department.id);
-      if (this.editingDepartmentId === department.id) {
-        this.cancelDepartmentEdit();
-      }
-      this.showDepartmentMessage(`${department.name} was deleted successfully.`, 'success');
-    } else {
-      this.showDepartmentMessage(`${department.name} could not be deleted.`, 'error');
-    }
+    this.departmentService.deleteDepartment(department.id).subscribe({
+      next: () => {
+        this.complaintService.unassignDepartment(department.id);
+        if (this.editingDepartmentId === department.id) {
+          this.cancelDepartmentEdit();
+        }
+        this.showDepartmentMessage(`${department.name} was deleted successfully.`, 'success');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.showDepartmentMessage(
+          error.status === 0
+            ? 'Unable to connect to the server.'
+            : error.error?.message || `${department.name} could not be deleted.`,
+          'error',
+        );
+      },
+    });
   }
 
   private showDepartmentMessage(message: string, type: 'success' | 'error'): void {

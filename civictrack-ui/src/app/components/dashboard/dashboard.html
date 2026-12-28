@@ -4,11 +4,24 @@
 </section>
 
 <section class="stats-grid" aria-label="Complaint statistics">
-  <article class="stat-card"><span class="stat-icon blue">▣</span><div><small>Total Complaints</small><strong>{{ complaints().length }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon amber">◷</span><div><small>Active</small><strong>{{ activeCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon green">✓</span><div><small>Resolved</small><strong>{{ resolvedCount() }}</strong></div></article>
-  <article class="stat-card"><span class="stat-icon red">!</span><div><small>Critical</small><strong>{{ criticalCount() }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon blue">▣</span><div><small>Total Complaints</small><strong>{{ dashboardService.summary()?.totalComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon amber">◷</span><div><small>Active</small><strong>{{ dashboardService.summary()?.activeComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon green">✓</span><div><small>Resolved</small><strong>{{ dashboardService.summary()?.resolvedComplaints ?? 0 }}</strong></div></article>
+  <article class="stat-card"><span class="stat-icon red">!</span><div><small>Critical</small><strong>{{ dashboardService.summary()?.criticalComplaints ?? 0 }}</strong></div></article>
 </section>
+
+@if (dashboardService.isLoading()) {
+  <div class="admin-message">Loading dashboard statistics...</div>
+}
+@if (dashboardService.error()) {
+  <div class="admin-message error-message" role="alert">{{ dashboardService.error() }}</div>
+}
+@if (complaintService.isLoading()) {
+  <div class="admin-message">Loading complaints...</div>
+}
+@if (complaintService.error()) {
+  <div class="admin-message error-message" role="alert">{{ complaintService.error() }}</div>
+}
 
 <section class="panel">
   <div class="panel-heading"><div><h2>Recent complaints</h2><p>Latest civic issues reported by citizens</p></div><a routerLink="/complaints">View all →</a></div>

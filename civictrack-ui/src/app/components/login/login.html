@@ -15,7 +15,7 @@
     <form class="login-card" [formGroup]="loginForm" (ngSubmit)="submit()">
       <span class="eyebrow">WELCOME BACK</span>
       <h2>Sign in to CivicTrack</h2>
-      <p>Demo Admin: admin@test.com / Admin@123<br />Demo Citizen: citizen@test.com / Citizen@123</p>
+      <p>Sign in with an account registered in the CivicTrack system.</p>
 
       <label>Email address
         <input type="email" formControlName="email" placeholder="name@example.com" autocomplete="email" />
@@ -42,7 +42,9 @@
         <small class="field-error login-error" role="alert">{{ loginError }}</small>
       }
 
-      <button class="primary-button" type="submit">Sign in</button>
+      <button class="primary-button" type="submit" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Signing in...' : 'Sign in' }}
+      </button>
     </form>
   </section>
 </div>

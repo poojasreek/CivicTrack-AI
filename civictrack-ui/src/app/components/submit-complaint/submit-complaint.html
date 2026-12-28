@@ -5,6 +5,9 @@
 @if (success) {
   <div class="success-banner" role="status">✓ Complaint submitted successfully. Redirecting to your complaints...</div>
 }
+@if (errorMessage) {
+  <div class="error-message admin-message" role="alert">{{ errorMessage }}</div>
+}
 
 <form class="form-panel" [formGroup]="complaintForm" (ngSubmit)="submit()">
   <div class="form-grid">
@@ -37,6 +40,8 @@
   </div>
   <div class="form-actions">
     <button class="secondary-button" type="button" onclick="history.back()">Cancel</button>
-    <button class="primary-button" type="submit">Submit Complaint</button>
+    <button class="primary-button" type="submit" [disabled]="isSubmitting">
+      {{ isSubmitting ? 'Submitting...' : 'Submit Complaint' }}
+    </button>
   </div>
 </form>

@@ -1,4 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, finalize, map, tap, throwError } from 'rxjs';
+import { environment } from '../../environment';
 
 export interface Department {
   id: number;
@@ -9,98 +12,99 @@ export interface Department {
 
 @Injectable({ providedIn: 'root' })
 export class DepartmentService {
-  private readonly storageKey = 'civictrack-departments';
+  private readonly http = inject(HttpClient);
+  readonly departments = signal<Department[]>([]);
+  readonly isLoading = signal(false);
+  readonly error = signal('');
 
-  readonly departments = signal<Department[]>(this.restoreDepartments());
-
-  addDepartment(name: string, description: string, contactEmail: string): Department | null {
-    const cleanName = name.trim();
-    const cleanDescription = description.trim();
-    if (!cleanName || !cleanDescription || !this.isValidEmail(contactEmail)) {
-      return null;
-    }
-
-    const department: Department = {
-      id: this.getNextId(),
-      name: cleanName,
-      description: cleanDescription,
-      contactEmail: contactEmail.trim().toLowerCase(),
-    };
-    this.departments.update((departments) => [...departments, department]);
-    this.persist();
-    return department;
-  }
-
-  updateDepartment(id: number, name: string, description: string, contactEmail: string): Department | null {
-    const cleanName = name.trim();
-    const cleanDescription = description.trim();
-    if (!cleanName || !cleanDescription || !this.isValidEmail(contactEmail)) {
-      return null;
-    }
-
-    let updatedDepartment: Department | null = null;
-    this.departments.update((departments) =>
-      departments.map((department) => {
-        if (department.id !== id) {
-          return department;
-        }
-        updatedDepartment = {
-          ...department,
-          name: cleanName,
-          description: cleanDescription,
-          contactEmail: contactEmail.trim().toLowerCase(),
-        };
-        return updatedDepartment;
-      }),
+  loadDepartments(): Observable<Department[]> {
+    this.isLoading.set(true);
+    this.error.set('');
+    return this.http.get<unknown[]>(`${environment.apiUrl}/Departments`).pipe(
+      map((items) => items.map((item) => this.normalizeDepartment(item))),
+      tap((items) => this.departments.set(items)),
+      catchError((error: HttpErrorResponse) => this.handleError(error)),
+      finalize(() => this.isLoading.set(false)),
     );
-    if (updatedDepartment) {
-      this.persist();
+  }
+
+  addDepartment(name: string, description: string, contactEmail: string): Observable<Department> {
+    const cleanName = name.trim();
+    const cleanDescription = description.trim();
+    if (!cleanName || !cleanDescription || !this.isValidEmail(contactEmail)) {
+      return throwError(() => new Error('Department name, description, and valid contact email are required.'));
     }
-    return updatedDepartment;
+    return this.http
+      .post<unknown>(`${environment.apiUrl}/Departments`, {
+        name: cleanName,
+        description: cleanDescription,
+        contactEmail: contactEmail.trim(),
+      })
+      .pipe(
+        map((item) => this.normalizeDepartment(item)),
+        tap((department) => this.departments.update((items) => [...items, department])),
+      );
   }
 
-  deleteDepartment(id: number): boolean {
-    const exists = this.departments().some((department) => department.id === id);
-    if (!exists) {
-      return false;
+  updateDepartment(id: number, name: string, description: string, contactEmail: string): Observable<Department> {
+    const cleanName = name.trim();
+    const cleanDescription = description.trim();
+    if (!cleanName || !cleanDescription || !this.isValidEmail(contactEmail)) {
+      return throwError(() => new Error('Department name, description, and valid contact email are required.'));
     }
-    this.departments.update((departments) => departments.filter((department) => department.id !== id));
-    this.persist();
-    return true;
+    return this.http
+      .put<unknown>(`${environment.apiUrl}/Departments/${id}`, {
+        name: cleanName,
+        description: cleanDescription,
+        contactEmail: contactEmail.trim(),
+      })
+      .pipe(
+        map((item) => {
+          const existing = this.departments().find((department) => department.id === id);
+          const normalized = item ? this.normalizeDepartment(item) : null;
+          return normalized?.id
+            ? normalized
+            : {
+                ...existing,
+                id,
+                name: cleanName,
+                description: cleanDescription,
+                contactEmail: contactEmail.trim(),
+              };
+        }),
+        tap((department) => this.departments.update((items) =>
+          items.map((item) => item.id === id ? department : item),
+        )),
+      );
   }
 
-  private getNextId(): number {
-    return this.departments().reduce((highest, department) => Math.max(highest, department.id), 0) + 1;
-  }
-
-  private restoreDepartments(): Department[] {
-    const storedDepartments = localStorage.getItem(this.storageKey);
-    if (storedDepartments) {
-      try {
-        const departments = JSON.parse(storedDepartments) as Department[];
-        return departments.map((department, index) => ({
-          ...department,
-          id: department.id ?? index + 1,
-          contactEmail: department.contactEmail ?? 'department@civictrack.ai',
-        }));
-      } catch {
-        localStorage.removeItem(this.storageKey);
-      }
-    }
-
-    return [
-      { id: 1, name: 'Public Works', description: 'Roads, infrastructure and public facilities.', contactEmail: 'publicworks@civictrack.ai' },
-      { id: 2, name: 'Water Department', description: 'Water supply, pipelines and leak response.', contactEmail: 'water@civictrack.ai' },
-      { id: 3, name: 'Sanitation', description: 'Waste collection and community sanitation.', contactEmail: 'sanitation@civictrack.ai' },
-      { id: 4, name: 'Electrical Services', description: 'Street lighting and electrical safety.', contactEmail: 'electrical@civictrack.ai' },
-    ];
-  }
-
-  private persist(): void {
-    localStorage.setItem(this.storageKey, JSON.stringify(this.departments()));
+  deleteDepartment(id: number): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/Departments/${id}`).pipe(
+      tap(() => this.departments.update((items) => items.filter((item) => item.id !== id))),
+    );
   }
 
   private isValidEmail(email: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  }
+
+  private normalizeDepartment(raw: unknown): Department {
+    const item = raw as Record<string, unknown>;
+    const read = (camel: string, pascal: string): unknown => item[camel] ?? item[pascal];
+    return {
+      id: Number(read('id', 'Id') ?? 0),
+      name: String(read('name', 'Name') ?? ''),
+      description: String(read('description', 'Description') ?? ''),
+      contactEmail: String(read('contactEmail', 'ContactEmail') ?? ''),
+    };
+  }
+
+  private handleError(error: HttpErrorResponse): Observable<never> {
+    this.error.set(
+      error.status === 0
+        ? 'Unable to connect to the server.'
+        : error.error?.message || 'Unable to load departments.',
+    );
+    return throwError(() => error);
   }
 }
