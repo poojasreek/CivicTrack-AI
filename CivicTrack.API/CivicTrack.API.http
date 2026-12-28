@@ -1,6 +1,0 @@
-@CivicTrack.API_HostAddress = http://localhost:5125
-
-GET {{CivicTrack.API_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
